@@ -33,10 +33,10 @@ execute `uv run python relatorio/gerar_cifar10.py`.
 ### Versão simples
 
 ```bash
-uv run python simples.py
+uv run python run.py
 ```
 
-O [script](simples.py) prepara o CIFAR-10, treina a CNN profunda e a MLP por
+O [script](run.py) prepara o CIFAR-10, treina a CNN profunda e a MLP por
 cinco épocas e imprime a acurácia no teste oficial e o número de parâmetros.
 Ele usa CUDA quando disponível e CPU nos demais casos.
 
