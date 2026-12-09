@@ -1,0 +1,43 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{relatorio_estilo}[2026/11/30 Relatorio de CNNs, padrao dos Projetos 2 e 3]
+\RequirePackage[utf8]{inputenc}
+\RequirePackage[T1]{fontenc}
+\RequirePackage[brazilian]{babel}
+\RequirePackage{lmodern}
+\RequirePackage[margin=2cm]{geometry}
+\RequirePackage{microtype}
+\RequirePackage{amsmath,amssymb}
+\RequirePackage[table]{xcolor}
+\RequirePackage{graphicx}
+\RequirePackage{booktabs,tabularx,array}
+\RequirePackage{siunitx}
+\RequirePackage{caption,subcaption}
+\RequirePackage{float}
+\RequirePackage{placeins}
+\RequirePackage{titlesec}
+\RequirePackage{hyperref}
+\definecolor{Ink}{gray}{0}
+\definecolor{Accent}{gray}{0}
+\definecolor{Pale}{gray}{0.95}
+\definecolor{Muted}{gray}{0.25}
+\hypersetup{hidelinks}
+\sisetup{output-decimal-marker={,},group-separator={\,},group-minimum-digits=5}
+\captionsetup{font=small,labelfont=bf,labelsep=period,
+  justification=raggedright,singlelinecheck=false}
+\captionsetup[table]{position=top,skip=8pt}
+\captionsetup[figure]{skip=8pt}
+\titleformat{\section}{\large\bfseries}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{1.5em}{0.7em}
+\titlespacing*{\subsection}{0pt}{1em}{0.45em}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.5em}
+\linespread{1.05}
+\renewcommand{\arraystretch}{1.25}
+\setlength{\tabcolsep}{6pt}
+\setlength{\emergencystretch}{2em}
+\setlength{\textfloatsep}{16pt plus 2pt minus 2pt}
+\setlength{\intextsep}{14pt plus 2pt minus 2pt}
+\pagestyle{plain}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\notatabela}[1]{\par\vspace{4pt}{\footnotesize #1\par}}

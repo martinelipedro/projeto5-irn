@@ -1,0 +1,330 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{relatorio_estilo}
+\graphicspath{{assets/}}
+\raggedbottom
+\setlength{\intextsep}{8pt plus 2pt minus 2pt}
+\hypersetup{
+  pdftitle={Projeto 5 — Classificação com CNNs no CIFAR-10},
+  pdfauthor={Pedro Martineli},
+  pdfsubject={Comparação de sete topologias de CNN e uma MLP}
+}
+\input{assets/valores.tex}
+\input{assets/arquiteturas_valores.tex}
+\InputIfFileExists{assets/mlp_valores.tex}{}{}
+
+\begin{document}
+\begin{center}
+{\LARGE\textbf{Projeto 5 — Classificação com CNNs no CIFAR-10}}\\[0.5em]
+{\large Introdução às Redes Neurais Artificiais}\\[0.4em]
+\textbf{Autor} \enspace Pedro Martineli (RA 193474)
+\end{center}
+\vspace{0.3em}\hrule\vspace{0.7em}
+
+\textbf{Resumo.} Comparamos sete CNNs e uma MLP no CIFAR-10. As duas CNNs escolhidas pela validação foram a \NomePrimeiraCNN{} e a \NomeSegundaCNN{}. No teste, a \NomeMelhorNoTeste{} atingiu \AcuraciaMelhor{}\% de acurácia, com \VantagemParametros{}\% menos parâmetros que a MLP, que atingiu \AcuraciaMLP{}\%.
+
+\section{Dados e tarefa}
+
+Cada imagem RGB de $32\times32$ pixels pertence a uma das dez classes oficiais do CIFAR-10~\cite{cifar}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.94\linewidth]{classes.pdf}
+\caption{Imagens de treino ampliadas, escolhidas pela visibilidade do objeto.}
+\label{fig:classes}
+\end{figure}
+
+\textbf{Pares de interesse.} Gato e cachorro, cervo e cavalo, e automóvel e caminhão têm silhuetas parecidas que motivam a inspeção dos erros nos dois sentidos.
+
+Separamos 500 imagens por classe para validação com a semente 42 e usamos o teste oficial. A média e o desvio-padrão para padronizar cada canal foram calculados no treino a partir dos valores dos pixels em $[0,1]$.
+
+\begin{table}[H]
+\centering\small
+\caption{Distribuição das imagens entre as partições.}
+\label{tab:particoes}
+\begin{tabular}{lrr}
+\toprule
+Partição & Imagens por classe & Total\\
+\midrule
+\input{assets/particoes.tex}
+\end{tabular}
+\end{table}
+
+\newpage
+\section{Arquiteturas e treinamento}
+
+Todas as CNNs têm dois estágios. Cada estágio aplica convoluções com ReLU e reduz altura e largura pela metade com \textit{max pooling} $2\times2$.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{fluxo_arquiteturas.pdf}
+\caption{Fluxo da previsão. Na CNN, as dimensões seguem a ordem canais $\times$ altura $\times$ largura. Na MLP, a entrada já é um vetor e os círculos mostram parte das unidades de cada camada.}
+\label{fig:fluxo-arquiteturas}
+\end{figure}
+
+\textbf{Max pooling.} Cada janela de $2\times2$ vira um único valor, o maior dos quatro. A CNN achata os mapas após duas reduções. A MLP achata os pixels logo na entrada.
+
+\begin{table}[H]
+\centering\small
+\caption{Topologias de CNN. O negrito destaca as mudanças em relação à referência.}
+\label{tab:modelos}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lcccll@{}}
+\toprule
+Topologia & \shortstack{Canais por\\estágio} & \shortstack{Conv. por\\estágio} &
+Filtro espacial & Bloco & \shortstack[l]{Entrada do\\classificador}\\
+\midrule
+Referência & 32, 64 & 1 & $3\times3$ & Padrão & \textit{Flatten}\\
+Mais profunda & 32, 64 & \textbf{2} & $3\times3$ & Padrão & \textit{Flatten}\\
+Mais larga & \textbf{64, 128} & 1 & $3\times3$ & Padrão & \textit{Flatten}\\
+Kernel $5\times5$ & 32, 64 & 1 & $\boldsymbol{5\times5}$ & Padrão & \textit{Flatten}\\
+Média global & 32, 64 & 1 & $3\times3$ & Padrão & \textbf{Média por canal}\\
+Residual & 32, 64 & \textbf{2} & $3\times3$ & \textbf{Residual} & \textit{Flatten}\\
+Separável & 32, 64 & 1 & $3\times3$ & \textbf{Separável} & \textit{Flatten}\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+O \textit{flatten} achata os mapas em um vetor. A média global usa um valor por mapa. O bloco residual soma um atalho com projeção $1\times1$~\cite{resnet}. Cada convolução separável aplica o filtro espacial por canal e usa um filtro $1\times1$ para combinar os canais.
+
+\subsection{Protocolo de treino}
+
+Treinamos por 30 épocas com lotes de 512 imagens.
+
+\newpage
+\section{Busca e análise empírica das arquiteturas}
+
+Oito modelos, duas taxas iniciais (\num{0.0003} e \num{0.001}), dois valores de \textit{weight decay} (\num{0.0001} e \num{0.01}) e duas sementes (42 e 43) totalizam 64 treinos. Usamos a acurácia média de validação para ordenar as configurações e o menor número de parâmetros para desempatar.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\linewidth]{busca.pdf}
+\caption{Acurácia média de validação (\%) nas 32 configurações. Os contornos marcam as configurações selecionadas.}
+\label{fig:grade}
+\end{figure}
+
+\textbf{Seleção.} A \NomePrimeiraCNN{} (\MelhorValidacaoA{}\%) e a \NomeSegundaCNN{} (\MelhorValidacaoB{}\%) lideraram entre as CNNs.
+
+\begin{table}[H]
+\centering\small
+\setlength{\tabcolsep}{4.3pt}
+\caption{Acurácia com taxa \num{0.001} e \textit{weight decay} \num{0.0001} (fixo) e com o melhor ajuste de cada rede. $\Delta$ compara cada rede com a referência no ajuste fixo. O tempo é a mediana dos oito treinos por rede.}
+\label{tab:arquiteturas}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Rede & Fixo (\%) & $\Delta$ (p.p.) & Melhor (\%) & Parâmetros & MACs (mi) & Tempo (s)\\
+\midrule
+\input{assets/arquiteturas.tex}
+\end{tabular}
+\end{table}
+
+\textbf{Custo.} A separável baixou de \MacReferencia{} para \MacSeparavel{} milhões de MACs por foto, com perda de 8,15 p.p. frente à referência. Os MACs contam multiplicações com acumulação nas camadas convolucionais e densas.
+
+\textbf{Profundidade.} No ajuste fixo, passar de uma para duas convoluções por estágio deu \EfeitoProfundidade{} p.p., o maior ganho entre as mudanças isoladas. O ganho se repetiu nos quatro ajustes da grade, de 2,28 a 5,56 p.p.
+
+\IfFileExists{assets/interacoes.pdf}{%
+\newpage
+\section{Efeito de combinar mudanças na arquitetura}
+
+Cruzamos largura com profundidade e atalho residual com média global. As comparações usam o ajuste fixo da Tabela~\ref{tab:arquiteturas} e as sementes 42 e 43. Foram seis treinos adicionais, com resultados de validação.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{interacoes.pdf}
+\caption{Acurácia média de validação. À esquerda, largura e profundidade. À direita, atalho e entrada do classificador com duas convoluções por estágio. Cada painel tem escala vertical própria.}
+\label{fig:interacoes}
+\end{figure}
+
+\textbf{Largura e profundidade.} Acrescentar uma convolução por estágio deu 5,33 p.p. na rede estreita e 8,19 p.p. na larga. A versão larga e profunda chegou a 81,59\% na validação com \num{342090} parâmetros.
+
+\textbf{Atalho e média global.} Com a mesma profundidade e o mesmo classificador \textit{flatten}, adicionar o atalho deu \EfeitoAtalho{} p.p. A média global custou cerca de 21 p.p. com e sem atalho.
+
+\begin{table}[H]
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{Efeitos em pontos percentuais. Para profundidade, A tem canais $(32,64)$ e B tem $(64,128)$. Para média global, A é a CNN profunda e B é a residual. B--A mede quanto o efeito muda entre os contextos.}
+\label{tab:interacoes}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Mudança & Efeito em A & Efeito em B & B--A (42) & B--A (43) & B--A médio\\
+\midrule
+\input{assets/interacoes.tex}
+\end{tabular}
+\end{table}
+
+}{}
+
+\newpage
+\section{Modelos selecionados para análise}
+
+\begin{table}[H]
+\centering\small
+\caption{Modelos usados nas curvas de aprendizagem e na avaliação de teste. A acurácia de validação é a média das duas sementes da busca.}
+\label{tab:modelos-selecionados}
+\begin{tabular}{@{}llr@{}}
+\toprule
+Modelo & Papel na análise & Validação (\%)\\
+\midrule
+CNN \MakeLowercase{\NomePrimeiraCNN} & 1ª CNN na busca & \MelhorValidacaoA{}\\
+CNN \MakeLowercase{\NomeSegundaCNN} & 2ª CNN na busca & \MelhorValidacaoB{}\\
+MLP & Referência para comparação & \MelhorValidacaoMLP{}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{fluxo_finalistas.pdf}
+\caption{Fluxo de previsão dos três modelos. Os mapas das CNNs seguem a ordem canais $\times$ altura $\times$ largura. Na MLP, os círculos representam parte das unidades de cada camada.}
+\label{fig:fluxo-finalistas}
+\end{figure}
+
+\textbf{Onde entra o atalho.} As duas CNNs têm duas convoluções por estágio. Na residual, o atalho $1\times1$ é somado à saída da segunda convolução antes da ReLU e do \textit{max pooling}. A MLP usa duas camadas densas sobre a imagem achatada.
+
+\newpage
+\section{Dinâmica de aprendizagem}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{aprendizagem.pdf}
+\caption{Acurácia e entropia cruzada médias nas três sementes. As faixas mostram os extremos e os círculos marcam os checkpoints. O treino usa lotes com aumento de dados.}
+\label{fig:curvas}
+\end{figure}
+
+\textbf{Curvas.} A acurácia de validação das CNNs ainda sobe perto do fim, com ganhos menores. A perda de validação cai ao longo do treino.
+
+A perda usada no gráfico é a entropia cruzada. Ela é maior quando a rede dá pouca probabilidade à classe correta.
+
+\begin{table}[H]
+\centering\small
+\caption{Melhor acurácia média até 25 e 30 épocas na mesma trajetória. O hiato final compara treino sem aumento de dados e validação na época 30.}
+\label{tab:epocas}
+\begin{tabular}{lrrrr}
+\toprule
+Rede & Até 25 (\%) & Até 30 (\%) & Ganho (p.p.) & Hiato (p.p.)\\
+\midrule
+\input{assets/epocas.tex}
+\end{tabular}
+\end{table}
+
+\textbf{Épocas adicionais.} Da época 25 à 30, o melhor resultado das CNNs subiu de 0,30 a 0,35 p.p. O hiato final ficou abaixo de 3 p.p. nas duas.
+
+\newpage
+\section{Acurácia e parâmetros no teste}
+
+Avaliamos as duas CNNs finalistas e a MLP nas mesmas \num{10000} fotos, com as sementes 42, 43 e 44. Para cada semente, avaliamos a primeira época com a maior acurácia de validação.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{acuracia_parametros.pdf}
+\caption{Acurácia média nas três sementes e número de parâmetros treináveis de cada modelo.}
+\label{fig:acuracia-parametros}
+\end{figure}
+
+\textbf{Acurácia e tamanho.} A \NomeMelhorNoTeste{} ganhou \DiferencaComMLP{} p.p. sobre a MLP e usou \VantagemParametros{}\% menos parâmetros treináveis.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{matrizes.png}
+\caption{Matrizes de confusão das CNNs. Cada linha agrega \num{3000} previsões de uma classe verdadeira (\num{1000} fotos $\times$ três sementes). A diagonal mostra a revocação.}
+\label{fig:matrizes}
+\end{figure}
+
+\textbf{Na diagonal.} Gato é a classe menos reconhecida pelas duas CNNs, com revocação de 50,23\% na residual e 46,37\% na mais profunda. Sapo supera 90\% em ambas.
+
+\newpage
+\section{Onde as CNNs mais erram}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{erros_cnn.pdf}
+\caption{Seis erros mais frequentes de cada CNN. A seta vai da classe verdadeira para a prevista. A escala de 0 a 25\% também vale para o ranking da MLP.}
+\label{fig:erros-cnn}
+\end{figure}
+
+\textbf{Mesmos seis erros.} Na \NomePrimeiraCNN{}, o primeiro é \ErroPrimeiraCNN{}. Na \NomeSegundaCNN{}, é \ErroSegundaCNN{}. Sapo é a previsão em três dos seis erros mais frequentes das duas redes.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.96\linewidth]{erros_pares_cnn.pdf}
+\caption{Frequência dos erros nos três pares escolhidos para inspeção, nos dois sentidos.}
+\label{fig:pares}
+\end{figure}
+
+\textbf{Nos pares escolhidos.} Nas duas CNNs, automóvel $\to$ caminhão foi cerca de 1,7 p.p. mais frequente que o inverso. Cervo e cavalo foram o par menos confundido, com taxas de 4,07\% a 5,13\%.
+
+\newpage
+\section{Comparação com a MLP}
+
+A precisão mede o acerto entre as previsões da classe. A revocação mede o acerto entre as fotos da classe. O F1 combina as duas pela média harmônica.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{comparacao_por_classe.pdf}
+\caption{F1 de cada modelo à esquerda e ganho de cada CNN sobre a MLP à direita. As classes seguem o ganho da residual.}
+\label{fig:f1-mlp}
+\end{figure}
+
+\textbf{Ganho por classe.} As duas CNNs superaram a MLP no F1 das dez classes. Na residual, o ganho foi de \MenorGanhoClasse{} p.p. em \MakeLowercase{\ClasseMenorGanho} a \MaiorGanhoClasse{} p.p. em \MakeLowercase{\ClasseMaiorGanho}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{comparacao_pareada_mlp.pdf}
+\caption{Cada barra compara uma CNN à MLP nas mesmas fotos e sementes. À direita, a diferença de acurácia com intervalo de 95\%.}
+\label{fig:pareado-mlp}
+\end{figure}
+
+\textbf{Acertos exclusivos.} A residual acertou sozinha em \ApenasResidual{}\% das comparações e a MLP, em \ApenasMLP{}\%. A vantagem líquida ficou em \DiferencaComMLP{} p.p.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{custo_cnn_mlp.pdf}
+\caption{Tempo mediano de treino por modelo. Cada medida resume oito treinos de 30 épocas.}
+\label{fig:custo-cnn-mlp}
+\end{figure}
+
+\textbf{Tempo de treino.} A MLP completou o treino em cerca de um décimo do tempo da residual.
+
+\newpage
+\section{Onde os erros da MLP e das CNNs diferem}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.96\linewidth]{erros_mlp.pdf}
+\caption{Matriz da MLP e frequência dos seus seis principais erros nas três redes. A seta indica a classe verdadeira seguida da classe prevista.}
+\label{fig:erros-mlp}
+\end{figure}
+
+\textbf{Mesmos pares, frequências diferentes.} Cachorro $\to$ gato caiu de 21,50\% na MLP para 10,97\% na residual. Caminhão $\to$ automóvel caiu de 19,07\% para 5,40\%.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{exemplos_mlp.pdf}
+\caption{Doze fotos do teste, com as previsões da semente 42. Cada coluna reúne três classes sorteadas para o padrão de acerto indicado acima. As previsões corretas estão em verde e negrito.}
+\label{fig:exemplos-mlp}
+\end{figure}
+
+\textbf{Entre as CNNs.} Nas mesmas fotos, a residual superou a mais profunda em \DiferencaPareadaMedia{} p.p., com intervalo de 95\% de \PareadoInferior{} a \PareadoSuperior{} p.p. Os intervalos usam \num{10000} reamostragens estratificadas por classe, mantendo juntas as previsões dos modelos e das sementes para cada foto.
+
+\newpage
+\section{Conclusão e reprodução}
+
+A profundidade foi a mudança isolada mais vantajosa no ajuste fixo. A residual liderou no teste e ganhou \DiferencaComMLP{} p.p. de acurácia sobre a MLP. As duas CNNs melhoraram o F1 nas dez classes. A MLP teve o menor tempo de treino entre os três modelos.
+
+As configurações estão em \path{configs/cifar10.json} e as previsões e métricas em \path{results/cifar10/test/}.
+
+\begin{verbatim}
+uv sync --locked
+uv run projeto5 prepare --dataset cifar10 --download
+uv run projeto5 sweep --config configs/cifar10.json --output results/cifar10
+uv run projeto5 evaluate --config configs/cifar10.json --output results/cifar10
+uv run python -m projeto5.ablacoes_cifar10
+\end{verbatim}
+
+\begin{thebibliography}{9}
+\bibitem{cifar} KRIZHEVSKY, A.
+\href{https://www.cs.toronto.edu/~kriz/cifar.html}{Learning Multiple Layers of Features from Tiny Images}. Relatório técnico, University of Toronto, 2009.
+\bibitem{resnet} HE, K. \hspace{0.1em} ZHANG, X. \hspace{0.1em} REN, S. \hspace{0.1em} SUN, J.
+\href{https://arxiv.org/abs/1512.03385}{Deep Residual Learning for Image Recognition}. CVPR, 2016.
+\end{thebibliography}
+
+\small Auxílio de IA na implementação, na preparação das figuras e na redação. As métricas foram calculadas a partir dos arquivos da execução.
+\end{document}

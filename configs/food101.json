@@ -1,0 +1,26 @@
+{
+  "training": {
+    "image_size": 96,
+    "batch_size": 128,
+    "epochs": 25,
+    "workers": 4,
+    "split_seed": 42,
+    "validation_per_class": 75
+  },
+  "search": {
+    "learning_rates": [0.0003, 0.001],
+    "weight_decays": [0.0001, 0.01],
+    "seeds": [42, 43],
+    "final_seed": 44
+  },
+  "models": [
+    {"name": "referencia", "channels": [32, 64]},
+    {"name": "profunda", "channels": [32, 64], "convs_per_stage": 2},
+    {"name": "larga", "channels": [64, 128]},
+    {"name": "kernel_5", "channels": [32, 64], "kernel_size": 5},
+    {"name": "media_global", "channels": [32, 64], "head": "average"},
+    {"name": "residual", "channels": [32, 64], "convs_per_stage": 2, "block": "residual"},
+    {"name": "separavel", "channels": [32, 64], "block": "separable"},
+    {"name": "mlp", "kind": "mlp", "hidden": [128, 64]}
+  ]
+}
