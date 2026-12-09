@@ -34,7 +34,7 @@ def load_rgb(path: Path, size: int) -> Image.Image:
         return ImageOps.fit(rgb, (size, size), method=Image.Resampling.BILINEAR)
 
 
-class FoodImages(Dataset):
+class ImageDataset(Dataset):
     def __init__(self, root: Path, samples: list[Sample], size: int, mean=None, std=None):
         self.root = root
         self.samples = samples
@@ -72,6 +72,9 @@ class FoodImages(Dataset):
         self.cached_labels = torch.tensor([label for _, label in self.samples], device=device)
 
 
+FoodImages = ImageDataset
+
+
 class CachedBatches:
     def __init__(self, images: torch.Tensor, labels: torch.Tensor, training: Training, seed: int | None):
         self.images = images
@@ -102,7 +105,7 @@ class CachedBatches:
 
 
 def data_loader(
-    dataset: FoodImages, training: Training, *, seed: int | None = None, cuda: bool = False
+    dataset: ImageDataset, training: Training, *, seed: int | None = None, cuda: bool = False
 ) -> DataLoader | CachedBatches:
     if dataset.cached_images is not None:
         return CachedBatches(dataset.cached_images, dataset.cached_labels, training, seed)
@@ -115,7 +118,7 @@ def data_loader(
 
 
 def training_statistics(root: Path, samples: list[Sample], training: Training) -> dict:
-    dataset = FoodImages(root, samples, training.image_size)
+    dataset = ImageDataset(root, samples, training.image_size)
     totals = torch.zeros(3, dtype=torch.float64)
     squares = torch.zeros_like(totals)
     pixels = 0

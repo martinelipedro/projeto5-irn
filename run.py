@@ -5,7 +5,7 @@ from torch import nn
 from torch.utils.data import DataLoader
 
 from projeto5.cifar10 import official_samples, prepare
-from projeto5.data import FoodImages
+from projeto5.data import ImageDataset
 
 DATA = Path(__file__).resolve().parent / "data" / "cifar10"
 EPOCAS = 5
@@ -60,8 +60,8 @@ def main():
     dispositivo = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     prepare(DATA, archive=None, download=True)
     amostras_treino, amostras_teste = official_samples(DATA)
-    treino = FoodImages(DATA, amostras_treino, size=32)
-    teste = DataLoader(FoodImages(DATA, amostras_teste, size=32), batch_size=LOTE)
+    treino = ImageDataset(DATA, amostras_treino, size=32)
+    teste = DataLoader(ImageDataset(DATA, amostras_teste, size=32), batch_size=LOTE)
     for nome, modelo in modelos().items():
         print(f"{nome} em {dispositivo}", flush=True)
         lotes = DataLoader(treino, batch_size=LOTE, shuffle=True,
